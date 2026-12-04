@@ -10,7 +10,7 @@
 python3 "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
   --repo huanghdm88/image-particle-morph \
   --path skills/image-particle-morph \
-  --ref v1.0.0
+  --ref v1.0.1
 ```
 
 装好后，在目标项目的 Codex 对话里调用。

@@ -1,6 +1,6 @@
 # Image particle integration
 
-Copy [`image-particles.mjs`](../assets/image-particles.mjs) into the web project's source tree. The runtime uses Canvas 2D for a pixel sample and WebGL for drawing. It has no package dependencies or external assets. Serve the page over HTTP during development so the browser can load the module.
+Copy [`image-particles.mjs`](../assets/image-particles.mjs) into the web project's source tree. Include the [MIT license notice](../LICENSE) when distributing a copy. The runtime uses Canvas 2D for a pixel sample and WebGL for drawing. It has no package dependencies or external assets. Serve the page over HTTP during development so the browser can load the module.
 
 ## HTML and CSS
 
