@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图像粒子实验台</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --paper: #10131b;
+      --pane: #151923;
+      --rule: #303849;
+      --muted: #b3bac9;
+      --text: #f3f3ef;
+      --accent: #f9cf99;
+    }
+    * { box-sizing: border-box; }
+    body {
+      color: var(--text);
+      min-width: 260px;
+      margin: 0;
+      background: radial-gradient(ellipse at 30% -50%, #222e41, transparent 72%), var(--paper);
+    }
+    main { width: min(960px, calc(100% - 56px)); margin: clamp(24px, 5.5vh, 64px) auto; }
+    h1 { margin: 0; font-size: clamp(27px, 5vw, 52px); font-weight: 650; letter-spacing: -.045em; }
+    .intro { margin: 9px 0 22px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .preview { margin: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: 20px; background: var(--pane); }
+    #stage {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      min-height: 250px;
+      height: clamp(280px, 56vh, 492px);
+      background-color: #0c1019;
+      background-image:
+        radial-gradient(ellipse at center, #1c2537 0, transparent 68%),
+        linear-gradient(#7285aa10 1px, transparent 1px),
+        linear-gradient(90deg, #7285aa10 1px, transparent 1px);
+      background-size: auto, 48px 48px, 48px 48px;
+      background-position: center;
+    }
+    #art {
+      display: block;
+      width: min(58%, 360px);
+      height: 80%;
+      min-height: 0;
+      object-fit: contain;
+      user-select: none;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: max-content minmax(100px, 1fr);
+      gap: 20px;
+      align-items: center;
+      padding: 17px 20px;
+      border-top: 1px solid var(--rule);
+    }
+    .actions { display: flex; gap: 8px; }
+    button {
+      min-height: 42px;
+      padding-inline: 16px;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      color: var(--text);
+      background: #222838;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: #9299ad; background: #30394e; }
+    #scatter { color: #23201d; border-color: transparent; background: var(--accent); }
+    #scatter:hover:not(:disabled) { background: #ffe1bb; }
+    :is(button, input):disabled { opacity: .45; cursor: default; }
+    :is(button, input):focus-visible { outline: 2px solid #ffe3bb; outline-offset: 3px; }
+    .scrubber {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content;
+      gap: 4px 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    #percent { font-variant-numeric: tabular-nums; }
+    #status { grid-column: 1 / -1; min-height: 1.4em; color: var(--muted); font-size: 12px; }
+    @media (max-width: 500px) {
+      main { width: calc(100% - 28px); }
+      #art { width: 69%; }
+      .controls { grid-template-columns: 1fr; gap: 13px; padding: 14px; }
+      .actions > button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>图像粒子实验台</h1>
+    <p class="intro">让图像飞散成带柔边的色点，再沿气流聚回原图。也可拖动滑块查看任一时刻。</p>
+    <figure class="preview">
+      <div id="stage">
+        <img id="art" src="./sample.svg" alt="一朵带珊瑚色花瓣和蓝绿色叶子的花" draggable="false">
+      </div>
+      <figcaption class="controls">
+        <div class="actions">
+          <button id="scatter" type="button" disabled>飞散</button>
+          <button id="assemble" type="button" disabled>聚合</button>
+        </div>
+        <div class="scrubber">
+          <label for="progress">飞散进度</label>
+          <output id="percent">0%</output>
+          <input id="progress" type="range" min="0" max="100" step="1" value="0" disabled>
+        </div>
+        <span id="status" role="status">正在准备粒子</span>
+      </figcaption>
+    </figure>
+  </main>
+  <script type="module">
+    const image = document.querySelector('#art');
+    const container = document.querySelector('#stage');
+    const scatter = document.querySelector('#scatter');
+    const assemble = document.querySelector('#assemble');
+    const progress = document.querySelector('#progress');
+    const percent = document.querySelector('#percent');
+    const status = document.querySelector('#status');
+    let controller;
+    let run = 0;
+    let frame;
+
+    function syncProgress() {
+      const value = Math.round(controller.progress * 100);
+      progress.value = value;
+      percent.textContent = value + '%';
+    }
+
+    function stopReadingProgress() {
+      run += 1;
+      if (frame != null) cancelAnimationFrame(frame);
+      frame = undefined;
+      return run;
+    }
+
+    async function play(disperse) {
+      const ticket = stopReadingProgress();
+      status.textContent = disperse ? '正在飞散' : '正在聚合';
+      function update() {
+        syncProgress();
+        frame = requestAnimationFrame(update);
+      }
+      frame = requestAnimationFrame(update);
+      try {
+        const reached = await (disperse ? controller.scatter() : controller.assemble());
+        if (ticket !== run) return;
+        stopReadingProgress();
+        syncProgress();
+        if (!controller.supported) status.textContent = '当前环境保留原图';
+        else if (reached === 1) status.textContent = '粒子已飞散';
+        else if (reached === 0) status.textContent = '图像已聚合';
+        else status.textContent = '播放已停止';
+      } catch {
+        if (ticket !== run) return;
+        stopReadingProgress();
+        syncProgress();
+        status.textContent = '当前无法播放粒子效果';
+      }
+    }
+
+    try {
+      const { createImageParticles } = await import('../image-particles.mjs');
+      controller = await createImageParticles({ container, image, seed: 42 });
+      if (controller.supported) {
+        for (const control of [scatter, assemble, progress]) control.disabled = false;
+        scatter.addEventListener('click', () => void play(true));
+        assemble.addEventListener('click', () => void play(false));
+        progress.addEventListener('input', () => {
+          stopReadingProgress();
+          controller.setProgress(progress.valueAsNumber / 100);
+          syncProgress();
+          status.textContent = '手动预览';
+        });
+        status.textContent = '图像已聚合';
+      } else {
+        status.textContent = '当前环境保留原图';
+      }
+      window.addEventListener('pagehide', event => {
+        if (event.persisted) return;
+        stopReadingProgress();
+        controller.destroy();
+      });
+    } catch {
+      status.textContent = '粒子效果加载失败，已保留原图';
+    }
+  </script>
+</body>
+</html>

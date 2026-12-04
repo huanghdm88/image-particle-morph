@@ -1,0 +1,4 @@
+interface:
+  display_name: "图片粒子飞散与聚合"
+  short_description: "将网页图片变成柔和的高斯散点，让粒子沿风场飞散并重新聚合成原图。"
+  default_prompt: "用 $image-particle-morph 给这个项目里的图片添加可逆的粒子飞散与聚合效果。"
